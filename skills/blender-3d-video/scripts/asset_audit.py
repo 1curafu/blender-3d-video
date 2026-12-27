@@ -5,6 +5,7 @@
 It stops Blender at the moment the render would start, so nothing is rendered. Prints lines starting with AUDIT:
 missing files, and files outside AUDIT_ROOT (they are only printed, never put into the list:
 copy them into the project if they belong there). Exit code 1 if there are any.
+A folder with a link that leads outside the project is left out too, and the link is printed.
 Folders end with '/' and must be copied whole: image and volume sequences, movie clips, simulation caches on disk
 (cloth, soft body, particles, fluid, Geometry Nodes bakes). Packed data needs nothing. Not seen: files that an
 add-on or a driver opens itself at render time; grep the scripts for paths if you use such tools."""
@@ -50,7 +51,10 @@ def stop(*_):
     sysdirs = tuple(os.path.realpath(q) for q in (sys.prefix, os.path.dirname(bpy.app.binary_path), bpy.utils.resource_path('LOCAL'), '/dev', '/proc', '/etc', '/System') if q)
     F = sorted(f for f in S if not os.path.realpath(f).startswith(sysdirs) and not f.endswith('.pyc') and os.path.basename(f)[:1] not in ('<', '['))
     miss = [f for f in F if not os.path.exists(f)]; out = [f for f in F if f not in miss and not os.path.realpath(f).startswith(ROOT + os.sep)]
-    good = [f for f in F if f not in miss and f not in out]     # the list to pack never contains files from outside the project
+    links = {f: [q for r, ds, fs in os.walk(f) for q in (os.path.join(r, n) for n in ds + fs) if os.path.islink(q) and not os.path.realpath(q).startswith(ROOT + os.sep)]
+             for f in F if f.endswith(os.sep) and f not in miss and f not in out}
+    good = [f for f in F if f not in miss and f not in out and not links.get(f)]  # nothing from outside the project, not even through a link in a folder
+    out += [q for v in links.values() for q in v]
     json.dump(good, open(OUT, 'w'), ensure_ascii=False, indent=0)
     for f in miss: print('AUDIT missing:', f)
     for f in out: print('AUDIT outside the project:', f)

@@ -97,6 +97,10 @@ im = bpy.data.images.load(os.path.join(d, 'tex.png')); m = bpy.data.materials.ne
 n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = im; bpy.data.objects['stands'].data.materials.append(m)
 gone = bpy.data.images.load(os.path.join(d, 'tex.png'), check_existing=False); gone.filepath = os.path.join(d, 'gone.png')
 n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = gone
+for k in ('clean', 'leaky'):  # image sequences; a link in the second one leads out of the project
+    os.makedirs(os.path.join(d, k)); q = os.path.join(d, k, '0001.png'); im.save(filepath=q)
+    i = bpy.data.images.load(q); i.source = 'SEQUENCE'; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = i
+os.symlink(os.environ['OUTSIDE'], os.path.join(d, 'leaky', '0002.png'))
 c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.scene.collection.objects.link(c); bpy.context.scene.camera = c
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(d, 's.blend'))
 """
@@ -114,7 +118,7 @@ class InBlender(unittest.TestCase):
 
     @classmethod
     def blender(cls, *a, **env):
-        return subprocess.run([BLENDER, '-b', *a], capture_output=True, text=True, timeout=300, env={**os.environ, 'T': cls.d, **env})
+        return subprocess.run([BLENDER, '-b', *a], capture_output=True, text=True, timeout=300, env={**os.environ, 'T': cls.d, 'OUTSIDE': os.path.abspath(__file__), **env})
 
     def test_contact_check(self):
         out = self.blender(self.d + '/s.blend', '-P', SCRIPTS + '/contact_check.py', '--', '--ground', 'floor').stdout
@@ -124,6 +128,8 @@ class InBlender(unittest.TestCase):
         r = self.blender(self.d + '/s.blend', '-P', SCRIPTS + '/asset_audit.py', '-f', '1', AUDIT_OUT=self.d + '/files.json', AUDIT_ROOT=self.d)
         self.assertEqual(r.returncode, 1, r.stdout); self.assertIn('AUDIT missing: ' + self.d + '/gone.png', r.stdout)
         files = json.load(open(self.d + '/files.json')); self.assertIn(self.d + '/tex.png', files); self.assertIn(self.d + '/s.blend', files)
+        self.assertIn(self.d + '/clean/', files); self.assertNotIn(self.d + '/leaky/', files)
+        self.assertIn('AUDIT outside the project: ' + self.d + '/leaky/0002.png', r.stdout)
 
 
 if __name__ == '__main__': unittest.main()

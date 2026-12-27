@@ -11,7 +11,7 @@ Run them with `python3 -m unittest discover tests`. GitHub runs them on Linux an
 - [x] `render_queue.py` stops a hanging render and finishes the missing frames
 - [x] `contact_sheet.py` builds a sheet
 - [x] in Blender: `contact_check.py` finds one floating and one sunk box, 30 mm deep
-- [x] in Blender: `asset_audit.py` lists the texture that is there and reports the missing one
+- [x] in Blender: `asset_audit.py` lists the texture that is there and reports the missing one and a link that leads outside the project
 
 ## In real work
 
