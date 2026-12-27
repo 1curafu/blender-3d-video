@@ -1,0 +1,13 @@
+{
+  "name": "blender-3d-video",
+  "description": "Builds 3D models, scenes, renders and films in Blender by writing Python: product films, turntables, assembly videos, short films, 3D stories for websites, game assets. Checks its own frames.",
+  "version": "1.0.0",
+  "author": {
+    "name": "1curafu",
+    "url": "https://github.com/1curafu"
+  },
+  "homepage": "https://github.com/1curafu/blender-3d-video",
+  "repository": "https://github.com/1curafu/blender-3d-video",
+  "license": "MIT",
+  "keywords": ["blender", "3d", "cycles", "bpy", "rendering", "animation", "video", "skill"]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "blender-3d-video",
+  "owner": { "name": "1curafu" },
+  "metadata": { "description": "Blender 3D and video skill for Claude Code" },
+  "plugins": [
+    { "name": "blender-3d-video", "source": "./", "description": "Builds 3D models, scenes, renders and films in Blender by writing Python, and checks its own frames." }
+  ]
+}

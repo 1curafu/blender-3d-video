@@ -1,0 +1,15 @@
+# git tag v1.0.0 && git push --tags   ->  a release with blender-3d-video.skill attached
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cd skills && zip -r ../blender-3d-video.skill blender-3d-video -x '*__pycache__*'
+      - run: gh release create "$GITHUB_REF_NAME" blender-3d-video.skill --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
