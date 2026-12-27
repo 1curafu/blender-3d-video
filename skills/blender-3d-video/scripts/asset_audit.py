@@ -18,6 +18,17 @@ def hook(e, x):
         m = x[1] if len(x) > 1 else 'r'
         if m is None or not set(str(m)) & set('wax'): S.add(os.path.abspath(os.fsdecode(x[0])))
 sys.addaudithook(hook)
+def leaks(top):                                                # links under a folder that lead outside ROOT; links inside ROOT are followed
+    bad, seen = [], set()
+    for d, ds, fs in os.walk(top, followlinks=True):
+        real = os.path.realpath(d)
+        if real in seen: ds[:] = []; continue
+        seen.add(real)
+        for n in ds + fs:
+            q = os.path.join(d, n)
+            if os.path.islink(q) and not os.path.realpath(q).startswith(ROOT + os.sep): bad.append(q)
+        ds[:] = [n for n in ds if os.path.join(d, n) not in bad]
+    return bad
 @persistent
 def stop(*_):
     for m in list(sys.modules.values()):                       # scripts that were loaded from __pycache__
@@ -49,10 +60,10 @@ def stop(*_):
                     if d: S.add(os.path.abspath(bpy.path.abspath(d)) + os.sep)
                     elif b.node is not None: print('AUDIT bake without a folder:', o.name, m.name, '(set Bake Path, or pack it)')
     sysdirs = tuple(os.path.realpath(q) for q in (sys.prefix, os.path.dirname(bpy.app.binary_path), bpy.utils.resource_path('LOCAL'), '/dev', '/proc', '/etc', '/System') if q)
+    S.update([f + os.sep for f in S if os.path.isdir(f) and not f.endswith(os.sep)]); S.difference_update([f for f in S if os.path.isdir(f) and not f.endswith(os.sep)])  # every folder ends with '/'
     F = sorted(f for f in S if not os.path.realpath(f).startswith(sysdirs) and not f.endswith('.pyc') and os.path.basename(f)[:1] not in ('<', '['))
     miss = [f for f in F if not os.path.exists(f)]; out = [f for f in F if f not in miss and not os.path.realpath(f).startswith(ROOT + os.sep)]
-    links = {f: [q for r, ds, fs in os.walk(f) for q in (os.path.join(r, n) for n in ds + fs) if os.path.islink(q) and not os.path.realpath(q).startswith(ROOT + os.sep)]
-             for f in F if f.endswith(os.sep) and f not in miss and f not in out}
+    links = {f: leaks(f) for f in F if os.path.isdir(f) and f not in miss and f not in out}
     good = [f for f in F if f not in miss and f not in out and not links.get(f)]  # nothing from outside the project, not even through a link in a folder
     out += [q for v in links.values() for q in v]
     json.dump(good, open(OUT, 'w'), ensure_ascii=False, indent=0)

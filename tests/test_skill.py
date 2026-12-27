@@ -101,6 +101,12 @@ for k in ('clean', 'leaky'):  # image sequences; a link in the second one leads 
     os.makedirs(os.path.join(d, k)); q = os.path.join(d, k, '0001.png'); im.save(filepath=q)
     i = bpy.data.images.load(q); i.source = 'SEQUENCE'; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = i
 os.symlink(os.environ['OUTSIDE'], os.path.join(d, 'leaky', '0002.png'))
+os.makedirs(os.path.join(d, 'inner')); os.symlink(os.environ['OUTSIDE'], os.path.join(d, 'inner', 'x.png'))
+for k in ('nested', 'bare'):  # a link to a folder of the project that has a link outside; a folder path without a slash
+    os.makedirs(os.path.join(d, k)); os.symlink(os.path.join(d, 'inner'), os.path.join(d, k, 'sub')); os.symlink(os.path.join(d, k), os.path.join(d, k, 'loop'))
+q = os.path.join(d, 'nested', '0001.png'); im.save(filepath=q)
+i = bpy.data.images.load(q); i.source = 'SEQUENCE'; n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = i
+i = bpy.data.images.load(q, check_existing=False); i.filepath = os.path.join(d, 'bare'); n = m.node_tree.nodes.new('ShaderNodeTexImage'); n.image = i
 c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); bpy.context.scene.collection.objects.link(c); bpy.context.scene.camera = c
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(d, 's.blend'))
 """
@@ -129,7 +135,8 @@ class InBlender(unittest.TestCase):
         self.assertEqual(r.returncode, 1, r.stdout); self.assertIn('AUDIT missing: ' + self.d + '/gone.png', r.stdout)
         files = json.load(open(self.d + '/files.json')); self.assertIn(self.d + '/tex.png', files); self.assertIn(self.d + '/s.blend', files)
         self.assertIn(self.d + '/clean/', files); self.assertNotIn(self.d + '/leaky/', files)
-        self.assertIn('AUDIT outside the project: ' + self.d + '/leaky/0002.png', r.stdout)
+        for f in ('leaky/0002.png', 'nested/sub/x.png', 'bare/sub/x.png'): self.assertIn('AUDIT outside the project: ' + self.d + '/' + f, r.stdout)
+        for f in ('nested/', 'bare/', 'bare'): self.assertNotIn(self.d + '/' + f, files)
 
 
 if __name__ == '__main__': unittest.main()
