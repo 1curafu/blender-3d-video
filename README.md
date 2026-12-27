@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/header/dark.svg">
+  <img src="docs/header/light.svg" width="100%" alt="A cube drawn with one line">
+</picture>
+
 # Blender 3D and video: a skill for Claude Code
 
 Describe an object, a scene or a film in plain words. Claude models it in Blender by writing Python, renders it, looks at its own frames, fixes what is wrong and gives you the files.
